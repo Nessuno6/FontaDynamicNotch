@@ -46,6 +46,9 @@ import androidx.compose.ui.unit.sp
 import com.fonta.dynamicnotch.data.KnobShape
 import com.fonta.dynamicnotch.data.SliderFillStyle
 import com.fonta.dynamicnotch.data.Theme
+import com.fonta.dynamicnotch.oneui.OneUiGray
+import com.fonta.dynamicnotch.oneui.RecoilKind
+import com.fonta.dynamicnotch.oneui.recoilClickable
 import com.fonta.dynamicnotch.services.MediaRepo
 import kotlin.math.min
 import kotlin.random.Random
@@ -90,6 +93,12 @@ object Ic {
     val arrowLeft = R.drawable.oneui_arrow_left
     val arrowRight = R.drawable.oneui_arrow_right
     val close = R.drawable.oneui_close
+    val setting = R.drawable.oui_tw_ic_ab_setting_mtrl
+    val layout = R.drawable.oui_ic_split_view
+    val edit = R.drawable.oui_tw_ic_ab_edit_mtrl
+    val speed = R.drawable.oneui_speed
+    val search = R.drawable.oui_fallback_search // ONEUI-FALLBACK: search (Material Symbols Rounded wght300)
+    val info = R.drawable.oui_fallback_info // ONEUI-FALLBACK: info (Material Symbols Rounded wght300)
 
     /** One UI's icon for a BentoBar item type, where it has one; null: BentoBar's own icon. */
     fun forBento(type: String): Int? = when (type) {
@@ -157,7 +166,7 @@ fun PanelButton(
             .size(size)
             .clip(RoundedCornerShape(theme.buttonRadius.dp))
             .background(background)
-            .clickable(enabled = enabled, onClick = onClick),
+            .recoilClickable(RecoilKind.Button, RoundedCornerShape(theme.buttonRadius.dp), enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Glyph(icon, null, tint = if (enabled) tint else tint.copy(alpha = 0.3f), modifier = Modifier.size(iconSize))
@@ -176,10 +185,11 @@ fun IconPill(
     onClick: () -> Unit,
 ) {
     val fg = if (prominent) Color.Black else theme.primaryText
+    val shape = RoundedCornerShape(theme.buttonRadius.dp)
     Row(
-        modifier.height(32.dp).clip(RoundedCornerShape(theme.buttonRadius.dp))
-            .background(if (prominent) theme.accent.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.14f))
-            .clickable(onClick = onClick).padding(horizontal = 8.dp),
+        modifier.height(32.dp).clip(shape)
+            .background(if (prominent) theme.accent.copy(alpha = 0.9f) else OneUiGray.G01.copy(alpha = 0.14f))
+            .recoilClickable(RecoilKind.Button, shape, onClick = onClick).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
@@ -198,12 +208,13 @@ fun PillButton(
     prominent: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(theme.buttonRadius.dp)
     Box(
         modifier
             .height(32.dp)
-            .clip(RoundedCornerShape(theme.buttonRadius.dp))
-            .background(if (prominent) theme.accent.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.14f))
-            .clickable(onClick = onClick),
+            .clip(shape)
+            .background(if (prominent) theme.accent.copy(alpha = 0.9f) else OneUiGray.G01.copy(alpha = 0.14f))
+            .recoilClickable(RecoilKind.Button, shape, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Label(text, if (prominent) Color.Black else theme.primaryText, 13.sp, FontWeight.SemiBold)
@@ -281,7 +292,7 @@ fun NotchSlider(
                 // One UI's knob: the played colour in a white ring, with a soft glow of that colour.
                 val k = Offset(pad + fw, y)
                 drawCircle(color.copy(alpha = 0.28f * color.alpha), knob * 0.85f, k)
-                drawCircle(Color.White, knob / 2 + 1.5.dp.toPx(), k)
+                drawCircle(OneUiGray.G01, knob / 2 + 1.5.dp.toPx(), k)
                 drawCircle(color, knob / 2 - 0.5.dp.toPx(), k)
             }
             return@Canvas
@@ -333,7 +344,7 @@ fun rememberWave(playing: Boolean, speed: Float = 1f): Pair<androidx.compose.run
 fun androidx.compose.ui.graphics.drawscope.DrawScope.waveLayers(x0: Float, x1: Float, base: Float, maxH: Float, color: Color, phase: Float) {
     if (x1 - x0 < 2f || maxH < 0.5f) return
     val two = 2f * Math.PI.toFloat()
-    val light = androidx.compose.ui.graphics.lerp(color, Color.White, 0.45f)
+    val light = androidx.compose.ui.graphics.lerp(color, OneUiGray.G01, 0.45f)
     // (colour, wavelength in dp, drift speed, offset, height share)
     val layers = listOf(
         Layer(light.copy(alpha = 0.35f * color.alpha), 70f, 0.35f, 0.0f, 1.0f),

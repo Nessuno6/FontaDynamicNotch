@@ -15,8 +15,8 @@ android {
         minSdk = 31
         targetSdk = 37
         // Matches the GitHub release tag (v<versionName>): the in-app update check compares them.
-        versionCode = 8
-        versionName = "0.2.6"
+        versionCode = 9
+        versionName = "0.2.7"
     }
 
     compileOptions {
@@ -51,4 +51,5 @@ dependencies {
     implementation(libs.hiddenapibypass)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    implementation(libs.haze)
 }

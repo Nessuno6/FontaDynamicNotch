@@ -70,6 +70,9 @@ import com.fonta.dynamicnotch.data.SettingsStore
 import com.fonta.dynamicnotch.data.Theme
 import com.fonta.dynamicnotch.data.TimeFormat
 import com.fonta.dynamicnotch.data.ToolsStore
+import com.fonta.dynamicnotch.oneui.OneUiDuration
+import com.fonta.dynamicnotch.oneui.OneUiGray
+import com.fonta.dynamicnotch.oneui.OneUiTheme
 import com.fonta.dynamicnotch.services.BentoRepo
 import com.fonta.dynamicnotch.services.LiveRepo
 import com.fonta.dynamicnotch.services.MediaRepo
@@ -135,7 +138,8 @@ fun NotchRoot() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    OneUiTheme(darkTheme = true) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
         // Full-screen window: screen coordinates. Small closed window: centred on the notch.
         // The window covers the screen and never moves, so window x is screen x.
         val full = true
@@ -334,7 +338,7 @@ fun NotchRoot() {
                 },
         ) {
             val density = LocalDensity.current
-            AnimatedVisibility(open && full, enter = fadeIn(tween(220, delayMillis = 60)), exit = fadeOut(tween(110))) {
+            AnimatedVisibility(open && full, enter = fadeIn(tween(OneUiDuration.Default, delayMillis = 60)), exit = fadeOut(tween(OneUiDuration.Short))) {
                 Box(
                     with(density) {
                         Modifier
@@ -367,7 +371,7 @@ fun NotchRoot() {
                     open -> if (isHomeScreen && (slot != null || lastSlot != null || (NotchState.layout.cover != null && travel < 0.05f))) 1f else 0f
                     else -> if (NotchState.layout.cover != null) 1f else 0f
                 },
-                if (open) settings.animations.tabSwitch.spec() else tween(140),
+                if (open) settings.animations.tabSwitch.spec() else tween(OneUiDuration.Short),
                 label = "coverAlpha",
             )
             if (coverAlpha > 0.01f) {
@@ -395,6 +399,7 @@ fun NotchRoot() {
                 }
             }
         }
+    }
     }
 }
 
@@ -496,7 +501,7 @@ fun CoverSlot(modifier: Modifier = Modifier) {
 @Composable
 fun CoverImage(radius: Dp, modifier: Modifier = Modifier) {
     val art = MediaRepo.artwork
-    Box(modifier.clip(RoundedCornerShape(radius)).background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(RoundedCornerShape(radius)).background(OneUiGray.G01.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
         if (art != null) {
             Image(remember(art) { art.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {

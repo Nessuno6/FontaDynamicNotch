@@ -64,6 +64,12 @@ import com.fonta.dynamicnotch.data.Tool
 import com.fonta.dynamicnotch.data.ToolsStore
 import com.fonta.dynamicnotch.notch.NotchState
 import com.fonta.dynamicnotch.notch.rememberNow
+import com.fonta.dynamicnotch.oneui.OneUiDarkColors
+import com.fonta.dynamicnotch.oneui.OneUiGray
+import com.fonta.dynamicnotch.oneui.OneUiLightColors
+import com.fonta.dynamicnotch.oneui.OneUiShapes
+import com.fonta.dynamicnotch.oneui.RecoilKind
+import com.fonta.dynamicnotch.oneui.recoilClickable
 import com.fonta.dynamicnotch.services.ShelfItem
 import com.fonta.dynamicnotch.services.ShelfStore
 
@@ -71,7 +77,7 @@ import com.fonta.dynamicnotch.services.ShelfStore
 @Composable
 fun ToolPanel(theme: Theme, settings: AppSettings, tools: List<Tool>, modifier: Modifier) {
     val tool = currentTool(settings) ?: return
-    Box(modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f)).padding(10.dp)) {
+    Box(modifier.clip(OneUiShapes.TileSmall).background(OneUiGray.G01.copy(alpha = 0.08f)).padding(10.dp)) {
         Crossfade(tool, animationSpec = settings.animations.tabSwitch.spec(), label = "tool") { t ->
             when (t) {
                 Tool.timer -> TimerPanel(theme)
@@ -94,9 +100,9 @@ private fun TimerPanel(theme: Theme) {
             st.timers.forEachIndexed { i, t ->
                 val isSel = i == st.selectedTimer
                 Box(
-                    Modifier.weight(1f).height(24.dp).clip(RoundedCornerShape(7.dp))
-                        .background(Color.White.copy(alpha = if (isSel) 0.24f else 0.08f))
-                        .clickable { ToolsStore.selectTimer(i) },
+                    Modifier.weight(1f).height(24.dp).clip(OneUiShapes.Mini)
+                        .background(OneUiGray.G01.copy(alpha = if (isSel) 0.24f else 0.08f))
+                        .recoilClickable(RecoilKind.Button, OneUiShapes.Mini) { ToolsStore.selectTimer(i) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Label(
@@ -106,7 +112,7 @@ private fun TimerPanel(theme: Theme) {
                     if (t.isRunning || t.isPaused) {
                         Box(
                             Modifier.align(Alignment.TopEnd).padding(2.dp).size(5.dp).clip(CircleShape)
-                                .background(if (t.isRunning) Color(0xFF4CD964) else Color(0xFFFFCC00)),
+                                .background(if (t.isRunning) OneUiLightColors.positive else OneUiDarkColors.warning),
                         )
                     }
                 }
@@ -203,10 +209,10 @@ fun AlarmView(theme: Theme) {
         Label(if (ringing.size > 1) "${ringing.size} timers finished" else "Timer finished", theme.secondaryText, 12.sp)
         Spacer(Modifier.height(12.dp))
         Box(
-            Modifier.width(200.dp).height(44.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFFFF453A))
-                .clickable { ToolsStore.stopAlarm() },
+            Modifier.width(200.dp).height(44.dp).clip(CircleShape).background(OneUiLightColors.negative)
+                .recoilClickable(RecoilKind.Button, CircleShape) { ToolsStore.stopAlarm() },
             contentAlignment = Alignment.Center,
-        ) { Label("Stop", Color.White, 17.sp, FontWeight.Bold) }
+        ) { Label("Stop", OneUiGray.G01, 17.sp, FontWeight.Bold) }
     }
 }
 
@@ -219,7 +225,7 @@ fun FilesTab(theme: Theme, compact: Boolean) {
     val items = ShelfStore.items
     val picked = ShelfStore.selected.size
     val shelf: @Composable (Modifier) -> Unit = { m ->
-        Box(m.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+        Box(m.clip(OneUiShapes.TileSmall).background(OneUiGray.G01.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
             if (items.isEmpty()) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(12.dp)) {
                     Glyph(Ic.document, null, tint = theme.secondaryText, modifier = Modifier.size(26.dp))
@@ -267,8 +273,8 @@ fun FilesTab(theme: Theme, compact: Boolean) {
 private fun DropZone(icon: Int, label: String, theme: Theme, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val a = if (enabled) 1f else 0.4f
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f))
-            .clickable(enabled = enabled, onClick = onClick).padding(6.dp),
+        modifier.clip(OneUiShapes.TileSmall).background(OneUiGray.G01.copy(alpha = 0.08f))
+            .recoilClickable(RecoilKind.Card, OneUiShapes.TileSmall, enabled = enabled, onClick = onClick).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Glyph(icon, null, tint = theme.iconColor.copy(alpha = a), modifier = Modifier.size(22.dp))
@@ -283,9 +289,9 @@ private fun ShelfTile(item: ShelfItem, theme: Theme) {
     val selected = item.id in ShelfStore.selected
     val dragLayer = rememberGraphicsLayer()
     Column(
-        Modifier.width(72.dp).clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Color.White.copy(alpha = 0.18f) else Color.Transparent)
-            .border(1.dp, if (selected) theme.accent.copy(alpha = 0.7f) else Color.Transparent, RoundedCornerShape(10.dp))
+        Modifier.width(72.dp).clip(OneUiShapes.Thumb)
+            .background(if (selected) OneUiGray.G01.copy(alpha = 0.18f) else Color.Transparent)
+            .border(1.dp, if (selected) theme.accent.copy(alpha = 0.7f) else Color.Transparent, OneUiShapes.Thumb)
             .drawWithContent {
                 dragLayer.record { this@drawWithContent.drawContent() }
                 drawLayer(dragLayer)
@@ -310,7 +316,7 @@ private fun ShelfTile(item: ShelfItem, theme: Theme) {
             .padding(5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(OneUiShapes.Mini).background(OneUiGray.G01.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
             if (item.thumb != null) {
                 Image(remember(item.id) { item.thumb.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {

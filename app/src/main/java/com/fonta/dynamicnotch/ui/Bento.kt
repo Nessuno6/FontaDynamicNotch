@@ -41,13 +41,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fonta.dynamicnotch.data.Theme
 import com.fonta.dynamicnotch.notch.NotchState
+import com.fonta.dynamicnotch.oneui.OneUiDarkColors
+import com.fonta.dynamicnotch.oneui.OneUiGray
+import com.fonta.dynamicnotch.oneui.OneUiShapes
 import com.fonta.dynamicnotch.services.BentoItem
 import com.fonta.dynamicnotch.services.BentoRepo
 
 /** An item's colour by BentoBar's tone: its warnings stay amber and red in the notch too. */
 fun bentoColor(item: BentoItem, theme: Theme): Color = when (item.tone) {
-    "alert" -> Color(0xFFFF6B60)
-    "warn" -> Color(0xFFFFC53D)
+    "alert" -> OneUiDarkColors.negative
+    "warn" -> OneUiDarkColors.warning
     "accent" -> theme.accent
     else -> theme.primaryText
 }
@@ -119,8 +122,8 @@ fun BentoTab(theme: Theme, compact: Boolean) {
             val where = when (item.id) { in pinnedL -> "Left"; in pinnedR -> "Right"; else -> null }
             var rect by remember { mutableStateOf(android.graphics.Rect()) }
             Box(
-                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = if (item.active || editing == item.id) 0.16f else 0.08f))
+                Modifier.fillMaxWidth().height(48.dp).clip(OneUiShapes.TileSmall)
+                    .background(OneUiGray.G01.copy(alpha = if (item.active || editing == item.id) 0.16f else 0.08f))
                     .onGloballyPositioned { c ->
                         val p = c.positionInWindow()
                         rect = android.graphics.Rect(p.x.toInt(), p.y.toInt(), (p.x + c.size.width).toInt(), (p.y + c.size.height).toInt())
@@ -172,7 +175,7 @@ fun BentoTab(theme: Theme, compact: Boolean) {
 fun BentoTile(item: BentoItem, theme: Theme, modifier: Modifier) {
     val color = bentoColor(item, theme)
     Row(
-        modifier.padding(3.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = if (item.active) 0.20f else 0.10f))
+        modifier.padding(3.dp).clip(RoundedCornerShape(8.dp)).background(OneUiGray.G01.copy(alpha = if (item.active) 0.20f else 0.10f))
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),

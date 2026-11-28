@@ -30,8 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +59,10 @@ import com.fonta.dynamicnotch.notch.CoverSlot
 import com.fonta.dynamicnotch.notch.NotchGeometry
 import com.fonta.dynamicnotch.notch.NotchState
 import com.fonta.dynamicnotch.notch.OpenScreen
+import com.fonta.dynamicnotch.oneui.OneUiGray
+import com.fonta.dynamicnotch.oneui.OneUiTheme
+import com.fonta.dynamicnotch.oneui.RecoilKind
+import com.fonta.dynamicnotch.oneui.recoilClickable
 import com.fonta.dynamicnotch.services.AudioRepo
 import com.fonta.dynamicnotch.services.BrightnessRepo
 import com.fonta.dynamicnotch.services.LiveRepo
@@ -80,7 +82,7 @@ fun OpenContent(g: NotchGeometry, theme: Theme, settings: AppSettings) {
             ToolsStore.state.stopwatch.isRunning && Tool.stopwatch in settings.visibleTools -> ToolsStore.selectTool(Tool.stopwatch)
         }
     }
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    OneUiTheme(darkTheme = true) {
         Column(Modifier.fillMaxSize()) {
             TopBar(g, theme, settings)
             val screen = NotchState.openScreen(settings)
@@ -160,7 +162,7 @@ private fun TopBar(g: NotchGeometry, theme: Theme, settings: AppSettings) {
                     PanelButton(
                         toolIcon(tool), theme, size = 32.dp, iconSize = theme.topBarIconSize.dp,
                         tint = if (selected) theme.accent else theme.iconColor.copy(alpha = 0.55f),
-                        background = if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+                        background = if (selected) OneUiGray.G01.copy(alpha = 0.16f) else Color.Transparent,
                     ) {
                         ToolsStore.selectTool(tool)
                         NotchState.tab = NotchTab.home
@@ -179,7 +181,7 @@ fun currentTool(settings: AppSettings): Tool? {
 /** The Home / Files pair of icons. */
 @Composable
 private fun TabSwitch(theme: Theme) {
-    Row(Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.10f)).padding(2.dp)) {
+    Row(Modifier.clip(RoundedCornerShape(50)).background(OneUiGray.G01.copy(alpha = 0.10f)).padding(2.dp)) {
         // The Live tab is there only while something is live.
         val tabs = listOf(NotchTab.home to Ic.home, NotchTab.files to Ic.folder) +
             (if (LiveRepo.items.isNotEmpty()) listOf(NotchTab.live to Ic.live) else emptyList()) +
@@ -188,8 +190,8 @@ private fun TabSwitch(theme: Theme) {
             val selected = NotchState.tab == tab
             Box(
                 Modifier.size(width = 32.dp, height = 26.dp).clip(RoundedCornerShape(50))
-                    .background(if (selected) Color.White.copy(alpha = 0.22f) else Color.Transparent)
-                    .clickable { NotchState.tab = tab },
+                    .background(if (selected) OneUiGray.G01.copy(alpha = 0.22f) else Color.Transparent)
+                    .recoilClickable(RecoilKind.Button, CircleShape) { NotchState.tab = tab },
                 contentAlignment = Alignment.Center,
             ) {
                 Glyph(icon, null, tint = if (selected) theme.accent else theme.iconColor.copy(alpha = 0.55f), modifier = Modifier.size(theme.topBarIconSize.dp))
@@ -204,10 +206,10 @@ private fun BrightnessControl(theme: Theme, settings: AppSettings, expanded: Boo
     val width by animateDpAsState(if (expanded) 112.dp else 32.dp, settings.animations.brightness.spec(), label = "brightness")
     Row(
         Modifier.width(width).height(30.dp).clip(RoundedCornerShape(50))
-            .background(if (expanded) Color.White.copy(alpha = 0.14f) else Color.Transparent),
+            .background(if (expanded) OneUiGray.G01.copy(alpha = 0.14f) else Color.Transparent),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(32.dp, 30.dp).clip(CircleShape).clickable { onExpanded(!expanded) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(32.dp, 30.dp).clip(CircleShape).recoilClickable(RecoilKind.Button, CircleShape) { onExpanded(!expanded) }, contentAlignment = Alignment.Center) {
             Glyph(Ic.brightness, null, tint = theme.iconColor.copy(alpha = if (expanded) 1f else 0.55f), modifier = Modifier.size(theme.topBarIconSize.dp))
         }
         if (expanded) {
@@ -311,8 +313,9 @@ private fun VolumeRow(theme: Theme, showName: Boolean) {
         // One UI's media output icon, whatever plays the sound (its name says which).
         val out = Ic.output
         Row(
-            Modifier.height(28.dp).clip(RoundedCornerShape(theme.buttonRadius.dp)).background(Color.White.copy(alpha = 0.12f))
-                .clickable { AudioRepo.openOutputPicker(); NotchState.close() }.padding(horizontal = 7.dp),
+            Modifier.height(28.dp).clip(RoundedCornerShape(theme.buttonRadius.dp)).background(OneUiGray.G01.copy(alpha = 0.12f))
+                .recoilClickable(RecoilKind.Button, RoundedCornerShape(theme.buttonRadius.dp)) { AudioRepo.openOutputPicker(); NotchState.close() }
+                .padding(horizontal = 7.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Glyph(out, null, tint = theme.iconColor, modifier = Modifier.size(16.dp))

@@ -44,6 +44,10 @@ internal class GlassWindow(service: Context) {
     private var left = 0
     private var right = 0
     private var bottom = 0
+    private val blurEnabledListener = java.util.function.Consumer<Boolean> {
+        NotchState.glassAvailable = supported
+        lastBlur = -1
+    }
 
     val supported: Boolean get() = shown && (wm.isCrossWindowBlurEnabled || SemBlur.available)
     private val samsung: Boolean get() = !wm.isCrossWindowBlurEnabled && SemBlur.available
@@ -81,6 +85,7 @@ internal class GlassWindow(service: Context) {
             dialog.show()
             window.decorView.visibility = View.INVISIBLE
             window.decorView.viewTreeObserver.addOnPreDrawListener(keepFrame)
+            wm.addCrossWindowBlurEnabledListener(dialog.context.mainExecutor, blurEnabledListener)
             shown = true
             true
         } catch (e: RuntimeException) {
@@ -156,6 +161,7 @@ internal class GlassWindow(service: Context) {
     }
 
     fun destroy() {
+        runCatching { wm.removeCrossWindowBlurEnabledListener(blurEnabledListener) }
         dialog.window?.decorView?.viewTreeObserver?.let { if (it.isAlive) it.removeOnPreDrawListener(keepFrame) }
         runCatching { dialog.dismiss() }
         shown = false

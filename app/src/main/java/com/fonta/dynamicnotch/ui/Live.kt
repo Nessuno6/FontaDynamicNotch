@@ -39,6 +39,9 @@ import com.fonta.dynamicnotch.data.SettingsStore
 import com.fonta.dynamicnotch.data.Theme
 import com.fonta.dynamicnotch.notch.NotchState
 import com.fonta.dynamicnotch.notch.rememberNow
+import com.fonta.dynamicnotch.oneui.OneUiGray
+import com.fonta.dynamicnotch.oneui.RecoilKind
+import com.fonta.dynamicnotch.oneui.recoilClickable
 import com.fonta.dynamicnotch.services.LiveItem
 import com.fonta.dynamicnotch.services.LiveRepo
 
@@ -81,7 +84,7 @@ private fun LiveCard(item: LiveItem, theme: Theme, now: Long, modifier: Modifier
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.08f))
+            .background(OneUiGray.G01.copy(alpha = 0.08f))
             // A clickable, not a tap detector: then the buttons inside (remove, the app's own) take their taps first.
             .combinedClickable(
                 onClick = { LiveRepo.send(item.contentIntent); NotchState.close() },
@@ -96,7 +99,7 @@ private fun LiveCard(item: LiveItem, theme: Theme, now: Long, modifier: Modifier
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
                 Modifier.size(38.dp).clip(CircleShape)
-                    .background(item.color?.let { Color(it).copy(alpha = 1f) } ?: Color.White.copy(alpha = 0.16f)),
+                    .background(item.color?.let { Color(it).copy(alpha = 1f) } ?: OneUiGray.G01.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) { LiveIcon(item, 20.dp) }
             Column(Modifier.weight(1f)) {
@@ -107,8 +110,8 @@ private fun LiveCard(item: LiveItem, theme: Theme, now: Long, modifier: Modifier
             if (big != null) Label(big, theme.primaryText, if (big.length > 6) 16.sp else 22.sp, FontWeight.SemiBold)
             // Remove it: from the phone where its app allows, from the notch always.
             Box(
-                Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))
-                    .clickable { LiveRepo.dismiss(item) },
+                Modifier.size(28.dp).clip(CircleShape).background(OneUiGray.G01.copy(alpha = 0.12f))
+                    .recoilClickable(RecoilKind.Button, CircleShape) { LiveRepo.dismiss(item) },
                 contentAlignment = Alignment.Center,
             ) { Glyph(Ic.close, "Remove", Modifier.size(14.dp), theme.primaryText) }
         }
