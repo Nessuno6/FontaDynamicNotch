@@ -89,10 +89,13 @@ data class AppSettings(
     val liveBlur: Boolean = true,
     /** Keep the closed notch frosted glass too, instead of solid black. */
     val blurWhenClosed: Boolean = true,
+    /** Switch notch text and icons to dark when the status bar clock and date are black over light glass. */
+    val matchStatusBarText: Boolean = true,
     /** How much of the background colour lies over the blur (0 = clear glass, 1 = solid). */
     val glassTint: Double = 0.6,
     /** A thin outline around the notch. Width in dp; 0 turns it off. */
     val borderWidth: Double = 1.0,
+    val borderColorMode: BorderColorMode = BorderColorMode.matchStatusBar,
     val borderColor: CodableColor = CodableColor.white(),
     /** Round the notch like the screen's own corners instead of the theme's radii. */
     val matchDeviceCorners: Boolean = true,
@@ -160,6 +163,9 @@ data class CodableColor(val r: Double = 1.0, val g: Double = 1.0, val b: Double 
 }
 
 @Serializable
+enum class BorderColorMode { white, black, matchStatusBar, oppositeStatusBar, custom }
+
+@Serializable
 enum class KnobShape { circle, capsule, none }
 
 @Serializable
@@ -211,6 +217,23 @@ data class Theme(
     val secondaryText get() = secondaryTextColor.color
     val accent get() = accentColor.color
     val iconColor get() = iconTint.color
+    val isLightContent get() = primaryTextColor.r < 0.35 && primaryTextColor.g < 0.35 && primaryTextColor.b < 0.35
+
+    /** Dark-ink variant used when the notch sits on light frosted glass over a light status bar. */
+    fun forLightStatusBar(): Theme {
+        val ink = CodableColor(0.004, 0.004, 0.008, 1.0)
+        val secondary = CodableColor(0.388, 0.388, 0.408, 1.0)
+        fun isNearWhite(c: CodableColor) = c.r > 0.85 && c.g > 0.85 && c.b > 0.85
+        return copy(
+            primaryTextColor = ink,
+            secondaryTextColor = secondary,
+            iconTint = ink,
+            accentColor = if (isNearWhite(accentColor)) ink else accentColor,
+            sliderTrackColor = CodableColor(0.004, 0.004, 0.008, 0.18),
+            sliderFillColor = if (isNearWhite(sliderFillColor)) ink else sliderFillColor,
+            sliderKnobColor = if (isNearWhite(sliderKnobColor)) ink else sliderKnobColor,
+        )
+    }
 
     companion object {
         const val DEFAULT_ID = "default"

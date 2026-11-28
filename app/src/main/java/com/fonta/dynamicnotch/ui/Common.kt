@@ -184,11 +184,12 @@ fun IconPill(
     iconAfter: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val fg = if (prominent) Color.Black else theme.primaryText
+    val fg = if (prominent) (if (theme.isLightContent) OneUiGray.G01 else Color.Black) else theme.primaryText
+    val softBg = (if (theme.isLightContent) OneUiGray.G100 else OneUiGray.G01).copy(alpha = 0.12f)
     val shape = RoundedCornerShape(theme.buttonRadius.dp)
     Row(
         modifier.height(32.dp).clip(shape)
-            .background(if (prominent) theme.accent.copy(alpha = 0.9f) else OneUiGray.G01.copy(alpha = 0.14f))
+            .background(if (prominent) theme.accent.copy(alpha = 0.9f) else softBg)
             .recoilClickable(RecoilKind.Button, shape, onClick = onClick).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -209,15 +210,16 @@ fun PillButton(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(theme.buttonRadius.dp)
+    val softBg = (if (theme.isLightContent) OneUiGray.G100 else OneUiGray.G01).copy(alpha = 0.12f)
     Box(
         modifier
             .height(32.dp)
             .clip(shape)
-            .background(if (prominent) theme.accent.copy(alpha = 0.9f) else OneUiGray.G01.copy(alpha = 0.14f))
+            .background(if (prominent) theme.accent.copy(alpha = 0.9f) else softBg)
             .recoilClickable(RecoilKind.Button, shape, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Label(text, if (prominent) Color.Black else theme.primaryText, 13.sp, FontWeight.SemiBold)
+        Label(text, if (prominent) (if (theme.isLightContent) OneUiGray.G01 else Color.Black) else theme.primaryText, 13.sp, FontWeight.SemiBold)
     }
 }
 

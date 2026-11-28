@@ -92,6 +92,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.fonta.dynamicnotch.data.Alarm
 import com.fonta.dynamicnotch.data.AnimationSettings
 import com.fonta.dynamicnotch.data.AppSettings
+import com.fonta.dynamicnotch.data.BorderColorMode
 import com.fonta.dynamicnotch.data.CodableColor
 import com.fonta.dynamicnotch.data.KnobShape
 import com.fonta.dynamicnotch.data.SettingsStore
@@ -203,7 +204,7 @@ private data class SearchIndexEntry(
 private val settingsSearchIndex = listOf(
     SearchIndexEntry("Setup & Permissions", "Accessibility, music, brightness, notifications", SettingsCategory.General),
     SearchIndexEntry("Notch on & Idle visibility", "Quick Settings tile, idle state, full-screen auto-hide", SettingsCategory.General),
-    SearchIndexEntry("Live blur behind the notch", "Frosted glass effect, closed blur, tint strength", SettingsCategory.General),
+    SearchIndexEntry("Live blur behind the notch", "Frosted glass effect, closed blur, tint strength, status bar text color", SettingsCategory.General),
     SearchIndexEntry("Border & Screen corners", "Border width, border color, match device corners", SettingsCategory.General),
     SearchIndexEntry("Live notifications & Now Bar", "Live updates, Shizuku Now Bar hide, hidden packages", SettingsCategory.General),
     SearchIndexEntry("BentoBar integration", "Show BentoBar, closed wings beside notch", SettingsCategory.General),
@@ -999,6 +1000,7 @@ private fun LazyListScope.generalItems(s: AppSettings, resumes: Int) {
         ) { v -> set { it.copy(liveBlur = v) } }
         if (s.liveBlur) {
             OneUiSwitchRow("Blur the closed notch too", s.blurWhenClosed, "Off: the closed notch is solid black and blends with the camera.") { v -> set { it.copy(blurWhenClosed = v) } }
+            OneUiSwitchRow("Match status bar text color", s.matchStatusBarText, "Uses black text and icons on light frosted glass whenever the status bar clock and date are black.") { v -> set { it.copy(matchStatusBarText = v) } }
             OneUiSliderRow("Glass tint", s.glassTint, 0.1f..0.9f, pct) { v -> set { it.copy(glassTint = v) } }
         }
         OneUiSliderRow(
@@ -1012,7 +1014,25 @@ private fun LazyListScope.generalItems(s: AppSettings, resumes: Int) {
 
     sectionItem("gen-border", "Border and corners") {
         OneUiSliderRow("Border width", s.borderWidth, 0f..4f, { if (it < 0.05) "Off" else "%.1f dp".format(it) }) { v -> set { it.copy(borderWidth = v) } }
-        if (s.borderWidth >= 0.05) ColorRow("Border color", s.borderColor) { c -> set { it.copy(borderColor = c) } }
+        if (s.borderWidth >= 0.05) {
+            ChoiceRow(
+                "Border color mode",
+                BorderColorMode.entries,
+                s.borderColorMode,
+                label = {
+                    when (it) {
+                        BorderColorMode.white -> "Always white"
+                        BorderColorMode.black -> "Always black"
+                        BorderColorMode.matchStatusBar -> "Match status bar"
+                        BorderColorMode.oppositeStatusBar -> "Opposite"
+                        BorderColorMode.custom -> "Custom"
+                    }
+                },
+            ) { mode -> set { it.copy(borderColorMode = mode) } }
+            if (s.borderColorMode == BorderColorMode.custom) {
+                ColorRow("Custom border color", s.borderColor) { c -> set { it.copy(borderColor = c) } }
+            }
+        }
         OneUiSwitchRow(
             "Match the screen's corners",
             s.matchDeviceCorners,

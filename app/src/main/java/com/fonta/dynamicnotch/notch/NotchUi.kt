@@ -137,8 +137,14 @@ fun NotchRoot() {
     val d = g.density
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val artBg = MediaRepo.artworkColor?.takeIf { theme.useArtworkColor && MediaRepo.isMusicActive }
+        ?.scaled(theme.artworkIntensity)?.darkened(theme.maxBackgroundLuminance)?.color
+    val hasGlass = NotchState.glass?.takeIf { settings.liveBlur && it.supported } != null
+    val lightNotch = settings.matchStatusBarText && NotchState.lightStatusBar && hasGlass &&
+        (if (open) (artBg == null || settings.glassTint <= 0.35) else settings.blurWhenClosed)
+    val effectiveTheme = remember(theme, lightNotch) { if (lightNotch) theme.forLightStatusBar() else theme }
 
-    OneUiTheme(darkTheme = true) {
+    OneUiTheme(darkTheme = !lightNotch) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
         // Full-screen window: screen coordinates. Small closed window: centred on the notch.
         // The window covers the screen and never moves, so window x is screen x.
@@ -192,11 +198,13 @@ fun NotchRoot() {
         val shapeAlpha by animateFloatAsState(if (open || idleVisible) 1f else 0f, tween(200), label = "alpha")
         val shadowAlpha by animateFloatAsState(if (open && theme.shadowEnabled) theme.shadowOpacity.toFloat() else 0f, tween(250), label = "shadow")
 
-        val artBg = MediaRepo.artworkColor?.takeIf { theme.useArtworkColor && MediaRepo.isMusicActive }
-            ?.scaled(theme.artworkIntensity)?.darkened(theme.maxBackgroundLuminance)?.color
-        val bg by animateColorAsState(
-            if (open) artBg ?: theme.fallbackBackgroundColor.color else Color.Black, tween(300), label = "bg",
-        )
+        val bgTarget = when {
+            open && artBg != null -> artBg
+            lightNotch -> OneUiGray.G01
+            open -> theme.fallbackBackgroundColor.color
+            else -> Color.Black
+        }
+        val bg by animateColorAsState(bgTarget, tween(300), label = "bg")
 
         // Read through updated state: the gesture blocks below outlive geometry and window changes.
         val insideShape by rememberUpdatedState { p: Offset ->
@@ -325,8 +333,17 @@ fun NotchRoot() {
                     // The border. The part along the screen's top edge is cut away.
                     val bw = settings.borderWidth.toFloat() * d
                     if (bw > 0.05f * d) {
+                        val borderCol = when (settings.borderColorMode) {
+                            com.fonta.dynamicnotch.data.BorderColorMode.white -> OneUiGray.G01
+                            com.fonta.dynamicnotch.data.BorderColorMode.black -> OneUiGray.G100
+                            com.fonta.dynamicnotch.data.BorderColorMode.matchStatusBar ->
+                                if (NotchState.lightStatusBar) OneUiGray.G100 else OneUiGray.G01
+                            com.fonta.dynamicnotch.data.BorderColorMode.oppositeStatusBar ->
+                                if (NotchState.lightStatusBar) OneUiGray.G01 else OneUiGray.G100
+                            com.fonta.dynamicnotch.data.BorderColorMode.custom -> settings.borderColor.color
+                        }
                         clipRect(top = bw) {
-                            drawPath(path, settings.borderColor.color, alpha = settings.borderColor.color.alpha * shapeAlpha, style = Stroke(bw))
+                            drawPath(path, borderCol, alpha = borderCol.alpha * shapeAlpha, style = Stroke(bw))
                         }
                     }
                     if (settings.showDebugOverlay) {
@@ -353,11 +370,11 @@ fun NotchRoot() {
                             }
                     },
                 ) {
-                    OpenContent(g, theme, settings)
+                    OpenContent(g, effectiveTheme, settings)
                 }
             }
             AnimatedVisibility(!open && NotchState.wingsVisible, enter = fadeIn(tween(250)), exit = fadeOut(tween(100))) {
-                ClosedWings(g, theme, cx)
+                ClosedWings(g, effectiveTheme, cx)
             }
             // The album cover is one picture that travels: from beside the closed notch to its place in the
             // open panel and back, growing on the way, instead of one cover vanishing and another appearing.
@@ -468,10 +485,10 @@ private fun ClosedWings(g: NotchGeometry, theme: Theme, cx: Float) {
                         WingPart.Time -> WingLayouts.timeText(now)?.let { words(it) }
                         WingPart.TimeIcon -> Glyph(Ic.timer, null, Modifier.size(18.dp), theme.primaryText)
                         is WingPart.Live -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            LiveIcon(part.item, 18.dp)
+                            LiveIcon(part.item, 18.dp, tint = theme.primaryText)
                             part.item.wingText(now)?.let { words(it) }
                         }
-                        is WingPart.LiveIcon -> LiveIcon(part.item, 18.dp)
+                        is WingPart.LiveIcon -> LiveIcon(part.item, 18.dp, tint = theme.primaryText)
                         is WingPart.LiveText -> part.item.wingText(now)?.let { words(it) }
                         is WingPart.Tile -> BentoTile(part.item, theme, Modifier.fillMaxSize())
                     }

@@ -139,6 +139,8 @@ object NotchState {
     var tab by mutableStateOf(NotchTab.home)
     /** A full-screen app is showing: the notch disappears. */
     var hiddenByFullscreen by mutableStateOf(false)
+    /** True when the screen behind the status bar is light (clock & date are black). */
+    var lightStatusBar by mutableStateOf(false)
     var openedByHover = false
         private set
     /** True when the last open was caused by an alarm (uses the alarm spring). */
@@ -214,6 +216,9 @@ class NotchService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
     override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
 
     private val main = Handler(Looper.getMainLooper())
+    private val sampleWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var lastSampleAt = 0L
+    private var sampling = false
     private lateinit var wm: WindowManager
     private var view: ComposeView? = null
     private var params: WindowManager.LayoutParams? = null
@@ -274,8 +279,14 @@ class NotchService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
         Shizuku.addBinderReceivedListener(shizukuReady)
 
         lifecycleScope.launch {
-            snapshotFlow { SettingsStore.settings }.distinctUntilChanged().collectLatest { recomputeGeometry(); checkStatusBar() }
+            snapshotFlow { SettingsStore.settings }.distinctUntilChanged().collectLatest {
+                recomputeGeometry()
+                checkStatusBar()
+                scheduleStatusBarColorCheck(120L)
+            }
         }
+        NotchState.lightStatusBar = !isSystemNightMode()
+        scheduleStatusBarColorCheck(250L)
         // Lyrics for the closed notch: fetched for a song once it has played a few seconds (skipped songs ask nothing).
         lifecycleScope.launch {
             snapshotFlow {
@@ -378,6 +389,8 @@ class NotchService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         recomputeGeometry()
+        NotchState.lightStatusBar = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
+        scheduleStatusBarColorCheck(180L)
     }
 
     private fun targetSpec(): TouchSpec {
@@ -491,7 +504,124 @@ class NotchService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
         }
     }
 
-    private val statusCheck = Runnable { checkStatusBar() }
+    private val statusCheck = Runnable {
+        checkStatusBar()
+        scheduleStatusBarColorCheck(120L)
+    }
+
+    private val statusColorCheck = Runnable { sampleStatusBarBrightness() }
+
+    private fun isSystemNightMode(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    private fun needsStatusBarSample(s: AppSettings): Boolean =
+        s.matchStatusBarText || (s.borderWidth >= 0.05 && (
+            s.borderColorMode == com.fonta.dynamicnotch.data.BorderColorMode.matchStatusBar ||
+                s.borderColorMode == com.fonta.dynamicnotch.data.BorderColorMode.oppositeStatusBar
+            ))
+
+    private fun scheduleStatusBarColorCheck(delayMs: Long) {
+        main.removeCallbacks(statusColorCheck)
+        if (!needsStatusBarSample(SettingsStore.settings)) return
+        main.postDelayed(statusColorCheck, delayMs)
+    }
+
+    /**
+     * Samples pixels along the status bar outside the notch to detect whether the status bar
+     * background is light (black clock/date) or dark (white clock/date).
+     */
+    private fun sampleStatusBarBrightness() {
+        val s = SettingsStore.settings
+        if (!needsStatusBarSample(s) || !NotchState.serviceRunning || NotchState.hiddenByFullscreen || NotchState.isOpen || sampling) return
+        val g = NotchState.geometry
+        if (g.screenW <= 0 || g.notchH <= 0f) return
+        val now = android.os.SystemClock.uptimeMillis()
+        val wait = 650L - (now - lastSampleAt)
+        if (wait > 0L) {
+            scheduleStatusBarColorCheck(wait)
+            return
+        }
+        sampling = true
+        lastSampleAt = now
+        runCatching {
+            takeScreenshot(
+                android.view.Display.DEFAULT_DISPLAY,
+                mainExecutor,
+                object : TakeScreenshotCallback {
+                    override fun onSuccess(screenshot: ScreenshotResult) {
+                        val hb = screenshot.hardwareBuffer
+                        val cs = screenshot.colorSpace
+                        sampleWorker.execute {
+                            val light = try {
+                                val hw = android.graphics.Bitmap.wrapHardwareBuffer(hb, cs)
+                                if (hw == null) null
+                                else {
+                                    val sw = hw.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                                    hw.recycle()
+                                    if (sw == null) null
+                                    else {
+                                        val res = isStatusBarLight(sw, g, NotchState.side)
+                                        sw.recycle()
+                                        res
+                                    }
+                                }
+                            } catch (_: Throwable) {
+                                null
+                            } finally {
+                                runCatching { hb.close() }
+                            }
+                            main.post {
+                                sampling = false
+                                if (light != null && light != NotchState.lightStatusBar) {
+                                    NotchState.lightStatusBar = light
+                                }
+                            }
+                        }
+                    }
+
+                    override fun onFailure(errorCode: Int) {
+                        sampling = false
+                    }
+                },
+            )
+        }.onFailure { sampling = false }
+    }
+
+    private fun isStatusBarLight(bmp: android.graphics.Bitmap, g: NotchGeometry, wingSide: Float): Boolean? {
+        val w = bmp.width
+        val h = bmp.height
+        if (w < 40 || h < 10) return null
+        val y = (g.notchH * 0.45f).roundToInt().coerceIn(2, h - 1)
+        val d = g.density.coerceAtLeast(1f)
+        val leftEnd = (g.notchLeft - wingSide - 16f * d).roundToInt().coerceIn(4, w - 5)
+        val leftStart = (leftEnd - (120f * d).roundToInt()).coerceAtLeast((w * 0.16f).roundToInt())
+        val rightStart = (g.notchRight + wingSide + 16f * d).roundToInt().coerceIn(4, w - 5)
+        val rightEnd = (rightStart + (120f * d).roundToInt()).coerceAtMost((w * 0.84f).roundToInt())
+
+        val lums = ArrayList<Float>(24)
+        fun sampleRange(x0: Int, x1: Int) {
+            if (x1 <= x0 + 4) return
+            val steps = 10
+            for (i in 0 until steps) {
+                val x = (x0 + (x1 - x0) * i / (steps - 1)).coerceIn(0, w - 1)
+                val px = bmp.getPixel(x, y)
+                val r = ((px shr 16) and 0xFF) / 255f
+                val gr = ((px shr 8) and 0xFF) / 255f
+                val b = (px and 0xFF) / 255f
+                lums.add(0.2126f * r + 0.7152f * gr + 0.0722f * b)
+            }
+        }
+        sampleRange(leftStart, leftEnd)
+        sampleRange(rightStart, rightEnd)
+        if (lums.isEmpty()) return null
+        lums.sort()
+        val median = lums[lums.size / 2]
+        return when {
+            median > 0.54f -> true
+            median < 0.46f -> false
+            else -> NotchState.lightStatusBar
+        }
+    }
 
     /**
      * Hides the notch while the status bar is gone (a full-screen video, a game, an app that hides
@@ -533,6 +663,9 @@ class NotchService : AccessibilityService(), LifecycleOwner, SavedStateRegistryO
     }
 
     private fun teardown() {
+        main.removeCallbacks(statusCheck)
+        main.removeCallbacks(statusColorCheck)
+        runCatching { sampleWorker.shutdownNow() }
         NotchState.serviceRunning = false
         NotchState.close(force = true)
         runCatching { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) }

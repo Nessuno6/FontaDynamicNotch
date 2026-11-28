@@ -82,7 +82,7 @@ fun OpenContent(g: NotchGeometry, theme: Theme, settings: AppSettings) {
             ToolsStore.state.stopwatch.isRunning && Tool.stopwatch in settings.visibleTools -> ToolsStore.selectTool(Tool.stopwatch)
         }
     }
-    OneUiTheme(darkTheme = true) {
+    OneUiTheme(darkTheme = !theme.isLightContent) {
         Column(Modifier.fillMaxSize()) {
             TopBar(g, theme, settings)
             val screen = NotchState.openScreen(settings)

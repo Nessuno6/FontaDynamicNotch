@@ -45,20 +45,20 @@ import com.fonta.dynamicnotch.oneui.recoilClickable
 import com.fonta.dynamicnotch.services.LiveItem
 import com.fonta.dynamicnotch.services.LiveRepo
 
-/** A live item's icon. Notification icons are single-colour shapes, so they are drawn white. */
+/** A live item's icon. Notification icons are single-colour shapes tinted to match the notch. */
 @Composable
-fun LiveIcon(item: LiveItem, size: Dp, modifier: Modifier = Modifier) {
+fun LiveIcon(item: LiveItem, size: Dp, modifier: Modifier = Modifier, tint: Color = Color.White) {
     val bmp = item.icon
     val oneUi = item.oneUi
     if (oneUi != null) {
-        Glyph(oneUi, null, modifier.size(size), Color.White)
+        Glyph(oneUi, null, modifier.size(size), tint)
     } else if (bmp != null) {
         Image(
             remember(bmp) { bmp.asImageBitmap() }, null, modifier.size(size),
-            colorFilter = ColorFilter.tint(Color.White),
+            colorFilter = ColorFilter.tint(tint),
         )
     } else {
-        Glyph(Ic.live, null, modifier.size(size), Color.White)
+        Glyph(Ic.live, null, modifier.size(size), tint)
     }
 }
 
@@ -81,10 +81,11 @@ fun LiveTab(theme: Theme, compact: Boolean) {
 /** Tap = open the app, press and hold = hide this app's live items. */
 @Composable
 private fun LiveCard(item: LiveItem, theme: Theme, now: Long, modifier: Modifier) {
+    val surfaceTint = if (theme.isLightContent) OneUiGray.G100 else OneUiGray.G01
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(OneUiGray.G01.copy(alpha = 0.08f))
+            .background(surfaceTint.copy(alpha = 0.08f))
             // A clickable, not a tap detector: then the buttons inside (remove, the app's own) take their taps first.
             .combinedClickable(
                 onClick = { LiveRepo.send(item.contentIntent); NotchState.close() },
@@ -99,9 +100,9 @@ private fun LiveCard(item: LiveItem, theme: Theme, now: Long, modifier: Modifier
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
                 Modifier.size(38.dp).clip(CircleShape)
-                    .background(item.color?.let { Color(it).copy(alpha = 1f) } ?: OneUiGray.G01.copy(alpha = 0.16f)),
+                    .background(item.color?.let { Color(it).copy(alpha = 1f) } ?: surfaceTint.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
-            ) { LiveIcon(item, 20.dp) }
+            ) { LiveIcon(item, 20.dp, tint = if (item.color != null) Color.White else theme.primaryText) }
             Column(Modifier.weight(1f)) {
                 Label(item.title, theme.primaryText, 14.sp, FontWeight.SemiBold)
                 Label(item.text.ifBlank { item.appName }, theme.secondaryText, 12.sp)
@@ -110,7 +111,7 @@ private fun LiveCard(item: LiveItem, theme: Theme, now: Long, modifier: Modifier
             if (big != null) Label(big, theme.primaryText, if (big.length > 6) 16.sp else 22.sp, FontWeight.SemiBold)
             // Remove it: from the phone where its app allows, from the notch always.
             Box(
-                Modifier.size(28.dp).clip(CircleShape).background(OneUiGray.G01.copy(alpha = 0.12f))
+                Modifier.size(28.dp).clip(CircleShape).background(surfaceTint.copy(alpha = 0.12f))
                     .recoilClickable(RecoilKind.Button, CircleShape) { LiveRepo.dismiss(item) },
                 contentAlignment = Alignment.Center,
             ) { Glyph(Ic.close, "Remove", Modifier.size(14.dp), theme.primaryText) }
