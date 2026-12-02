@@ -1,4 +1,4 @@
-<h1 align="center">Fonta's Dynamic Notch for Android</h1>
+﻿<h1 align="center">Fonta's Dynamic Notch for Android</h1>
 
 <p align="center">
   <b>A Dynamic Island for Android tablets and phones.</b><br>
@@ -6,10 +6,10 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest/download/DynamicNotch.apk"><b>⬇ Download DynamicNotch.apk</b></a>
-  &nbsp;·&nbsp; <a href="#install">Install</a>
-  &nbsp;·&nbsp; <a href="#features">Features</a>
-  &nbsp;·&nbsp; <a href="HOW-IT-WORKS.md">How it works</a>
+  <a href="../../releases/latest/download/DynamicNotch.apk"><b>â¬‡ Download DynamicNotch.apk</b></a>
+  &nbsp;Â·&nbsp; <a href="#install">Install</a>
+  &nbsp;Â·&nbsp; <a href="#features">Features</a>
+  &nbsp;Â·&nbsp; <a href="HOW-IT-WORKS.md">How it works</a>
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@ Android 12 or newer.
   <img src="docs/screenshots/closed.png" alt="Closed notch with blurred album cover, music waves, and BentoBar wings" width="600">
 </p>
 
-| 🎵 Now Playing | 📁 Files | 🧩 BentoBar |
+| ðŸŽµ Now Playing | ðŸ“ Files | ðŸ§© BentoBar |
 |---|---|---|
 | ![Open notch on the Home tab showing blurred album cover, song title and artist, waveform scrubber, volume slider, and playback controls](docs/screenshots/home.png) | ![File shelf tab with Quick Share and Clear all actions](docs/screenshots/files.png) | ![BentoBar tab showing Heat, Device batteries, Battery details, CPU load, Memory, and Displays tiles](docs/screenshots/bento.png) |
 
@@ -71,13 +71,13 @@ the notch stays centred with no empty gaps.
 - **Hides in full-screen apps** together with the status bar.
 - **120 Hz animations:** while it moves, the notch asks for the screen's top refresh rate.
 - **Updates from inside the app:** a daily check, a notification when there's a newer release, and one tap to
-  install it (Settings › Advanced › Updates, with Check now).
+  install it (Settings â€º Advanced â€º Updates, with Check now).
 - Themes, springs, layout, music and timer settings, all in the app.
 
 ## Install
 
 1. Download [DynamicNotch.apk](../../releases/latest/download/DynamicNotch.apk) from the latest release and open it.
-2. Open **Fonta's Dynamic Notch**, then in **General › Setup** turn on:
+2. Open **Fonta's Dynamic Notch**, then in **General â€º Setup** turn on:
    1. **Show the notch**: the accessibility service that draws it
    2. **Music controls**: notification access (also for live notifications)
    3. **Brightness slider**: modify system settings
@@ -88,12 +88,12 @@ Press and hold the open notch to get back to Settings.
 
 ### Optional extras
 
-- **Hide Now Bar** works on-device with [Shizuku](https://shizuku.rikka.app/) or [root](HOW-IT-WORKS.md#shizuku-and-root) (no computer needed — hides both the lock-screen Now Bar and the status-bar chip), or over adb:
+- **Hide Now Bar** works on-device with [Shizuku](https://shizuku.rikka.app/) or [root](HOW-IT-WORKS.md#shizuku-and-root) (no computer needed â€” hides both the lock-screen Now Bar and the status-bar chip), or over adb:
   ```sh
   adb shell pm grant com.fonta.dynamicnotch android.permission.WRITE_SECURE_SETTINGS
   ```
 - **BentoBar in the notch** needs [BentoBar with item sharing](https://github.com/Nessuno6/bentobar/tree/notch-items)
-  (see its releases): turn on **Look › Other apps** in BentoBar, then **BentoBar** in the notch's settings.
+  (see its releases): turn on **Look â€º Other apps** in BentoBar, then **BentoBar** in the notch's settings.
 
 ## Privacy
 
@@ -115,3 +115,8 @@ build it: [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 
 - [FontaDynamicNotch](https://github.com/Fonta-lab/FontaDynamicNotch) by Fonta-lab, the original macOS app (MIT).
 - [One UI icons](https://github.com/thatjoshguy67/oneui-icons) by thatjoshguy67 (see `ONEUI-ICONS-LICENSE`).
+
+## Contributors
+
+- **IlDea** ([@Nessuno6](https://github.com/Nessuno6))
+- **Antigravity** (AI coding assistant)
